@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Locked</title><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="strict-origin-when-cross-origin">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-content:center;padding:24px;background:linear-gradient(140deg,#5a1a8a,#b5122f 60%,#ff8f5e);color:#fff;font:400 18px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
+form{width:min(420px,88vw)}h1{font-size:clamp(40px,11vw,68px);line-height:1;letter-spacing:-.04em;margin:0 0 22px}label{font-weight:600}input{display:block;width:100%;min-height:56px;margin:8px 0 12px;padding:0 18px;border:0;border-radius:14px;font:inherit;font-size:19px;color:#1b1022;background:#fff}button{width:100%;min-height:56px;border:0;border-radius:14px;background:#1b1022;color:#fff;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.7}:focus-visible{outline:3px solid #ffd45e;outline-offset:3px}p{min-height:3em;margin:14px 0 0}
+</style></head><body><form id="f"><h1>This one’s locked.</h1><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button id="b">Open it</button><p id="m" role="status"></p></form>
+<script>
+(()=>{const API='https://ekxatmoqdnfkcowmemem.supabase.co',KEY='sb_publishable_BcndIrDtIxPA_cvlLBqE-Q_DGsuGRmb',SALT='VigIX8nSzlu++ImBQ5QTZg==';
+const $=i=>document.getElementById(i),te=new TextEncoder,td=new TextDecoder,un=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+const b64=async b=>{const u=new Uint8Array(b);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};
+const hex=b=>[...new Uint8Array(b)].map(v=>v.toString(16).padStart(2,'0')).join('');
+async function rpc(n,a){let r;try{r=await fetch(API+'/rest/v1/rpc/'+n,{method:'POST',headers:{apikey:KEY,'content-type':'application/json'},body:JSON.stringify(a)})}catch(e){throw Error('net')}const t=await r.text();if(!r.ok)throw Error((JSON.parse(t||'{}').message)||'net');return t?JSON.parse(t):null}
+async function stretch(p){const k=await crypto.subtle.importKey('raw',te.encode(p.trim().toLowerCase()),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:un(SALT),iterations:600000},k,512))}
+async function dec(k,buf){return crypto.subtle.decrypt({name:'AES-GCM',iv:buf.slice(0,12)},k,buf.slice(12))}
+async function enc(k,buf){const iv=crypto.getRandomValues(new Uint8Array(12)),c=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,buf)),o=new Uint8Array(12+c.length);o.set(iv);o.set(c,12);return b64(o)}
+async function enter(s){const t=s.slice(0,64),{share}=await rpc('unlock',{t}),raw=await crypto.subtle.digest('SHA-256',te.encode(s.slice(64)+share)),k=await crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+  let r;try{r=await fetch('page.bin',{cache:'no-cache'})}catch(e){throw Error('net')}if(!r.ok)throw Error('net');
+  const j=await new Response(new Blob([await dec(k,await r.arrayBuffer())]).stream().pipeThrough(new DecompressionStream('gzip'))).json(),F={},url=(b,ty)=>URL.createObjectURL(new Blob([b],{type:ty}));
+  for(const n in j.bin)F[n]=url(un(j.bin[n][1]),j.bin[n][0]);
+  const fill=x=>x.replace(/@@([^@]+)@@/g,(_,n)=>F[n]);
+  for(const n in j.pages)F[n]=url(fill(j.pages[n]),'text/html');
+  const jpg=async x=>url(await dec(k,un(x)),'image/jpeg');
+  window.FILES=F;window.STORE={list:async()=>Promise.all((await rpc('pics_list',{t})).map(async p=>({id:p.id,...JSON.parse(td.decode(await dec(k,un(p.meta)))),src:await jpg(p.thumb)}))),
+    photo:async i=>jpg(await rpc('pic_get',{t,i})),add:async(m,th,p)=>rpc('pic_add',{t,m:await enc(k,te.encode(JSON.stringify(m))),th:await enc(k,await th.arrayBuffer()),p:await enc(k,await p.arrayBuffer())}),remove:i=>rpc('pic_del',{t,i})};
+  document.open();document.write(fill(j.main));document.close()}
+const SAY={closed:'This link has closed.',wrong:'That’s not it. Try again.',net:'Couldn’t connect. Check your internet and try again.'};
+const fail=e=>{$('m').textContent=SAY[e.message]||'Something went wrong. Reload the page and try again.';$('b').disabled=false;$('b').textContent='Open it';if(e.message==='wrong'){try{localStorage.removeItem('k')}catch(x){}}};
+const busy=()=>{$('b').disabled=true;$('b').textContent='Opening…';$('m').textContent=''};
+$('f').onsubmit=async e=>{e.preventDefault();busy();try{const s=await stretch($('p').value);await enter(s);try{localStorage.setItem('k',s)}catch(x){}}catch(x){fail(x)}};
+let s=null;try{s=localStorage.getItem('k')}catch(e){}if(s){busy();enter(s).catch(fail)}
+})();
+</script></body></html>
