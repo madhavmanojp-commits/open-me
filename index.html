@@ -3,7 +3,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;min-height:100svh;display:grid;place-content:center;padding:24px;background:linear-gradient(140deg,#5a1a8a,#b5122f 60%,#ff8f5e);color:#fff;font:400 18px/1.5 system-ui,"Segoe UI",Arial,sans-serif}
 form{width:min(420px,88vw)}h1{font-size:clamp(40px,11vw,68px);line-height:1;letter-spacing:-.04em;margin:0 0 22px}label{font-weight:600}input{display:block;width:100%;min-height:56px;margin:8px 0 12px;padding:0 18px;border:0;border-radius:14px;font:inherit;font-size:19px;color:#1b1022;background:#fff}button{width:100%;min-height:56px;border:0;border-radius:14px;background:#1b1022;color:#fff;font:inherit;font-weight:600;cursor:pointer}button:disabled{opacity:.7}:focus-visible{outline:3px solid #ffd45e;outline-offset:3px}p{min-height:3em;margin:14px 0 0}
-</style></head><body><form id="f"><h1>This one’s locked.</h1><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button id="b">Open it</button><p id="m" role="status"></p></form>
+#w{display:none;font-size:clamp(28px,7vw,44px);font-weight:700;letter-spacing:-.03em}.go #w{display:block}.go form{display:none}</style></head><body><div id="w" role="status">Opening…</div><form id="f"><h1>This one’s locked.</h1><label for="p">Password</label><input id="p" type="password" autocomplete="current-password" autocapitalize="none" spellcheck="false" required><button id="b">Open it</button><p id="m" role="status"></p></form>
 <script>
 (()=>{const API='https://ekxatmoqdnfkcowmemem.supabase.co',KEY='sb_publishable_BcndIrDtIxPA_cvlLBqE-Q_DGsuGRmb',SALT='VigIX8nSzlu++ImBQ5QTZg==';
 const $=i=>document.getElementById(i),te=new TextEncoder,td=new TextDecoder,un=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
@@ -22,11 +22,18 @@ async function enter(s){const t=s.slice(0,64),{share}=await rpc('unlock',{t}),ra
   const jpg=async x=>url(await dec(k,un(x)),'image/jpeg');
   window.FILES=F;window.STORE={list:async()=>Promise.all((await rpc('pics_list',{t})).map(async p=>({id:p.id,...JSON.parse(td.decode(await dec(k,un(p.meta)))),src:await jpg(p.thumb)}))),
     photo:async i=>jpg(await rpc('pic_get',{t,i})),add:async(m,th,p)=>rpc('pic_add',{t,m:await enc(k,te.encode(JSON.stringify(m))),th:await enc(k,await th.arrayBuffer()),p:await enc(k,await p.arrayBuffer())}),remove:i=>rpc('pic_del',{t,i})};
-  document.open();document.write(fill(j.main));document.close()}
+  keep(s);document.open();document.write(fill(j.main));document.close()}
 const SAY={closed:'This link has closed.',wrong:'That’s not it. Try again.',net:'Couldn’t connect. Check your internet and try again.'};
-const fail=e=>{$('m').textContent=SAY[e.message]||'Something went wrong. Reload the page and try again.';$('b').disabled=false;$('b').textContent='Open it';if(e.message==='wrong'){try{localStorage.removeItem('k')}catch(x){}}};
+const keep=s=>{try{localStorage.setItem('k',s);navigator.storage?.persist?.()}catch(x){}};
+const fail=e=>{document.body.classList.remove('go');$('m').textContent=SAY[e.message]||'Something went wrong. Reload the page and try again.';$('b').disabled=false;$('b').textContent='Open it';if(e.message==='wrong'){try{localStorage.removeItem('k')}catch(x){}}};
 const busy=()=>{$('b').disabled=true;$('b').textContent='Opening…';$('m').textContent=''};
-$('f').onsubmit=async e=>{e.preventDefault();busy();try{const s=await stretch($('p').value);await enter(s);try{localStorage.setItem('k',s)}catch(x){}}catch(x){fail(x)}};
-let s=null;try{s=localStorage.getItem('k')}catch(e){}if(s){busy();enter(s).catch(fail)}
+$('f').onsubmit=async e=>{e.preventDefault();busy();try{const s=await stretch($('p').value);await enter(s)}catch(x){fail(x)}};
+// a device that has been here before, or the private link (the password after the #, which browsers never send to the server)
+let s=null;try{s=localStorage.getItem('k')}catch(e){}
+let link='';try{link=decodeURIComponent(location.hash.slice(1))}catch(e){}if(link.length<14)link='';
+if(s||link){document.body.classList.add('go');(async()=>{
+  const go=async f=>{for(let n=0;;n++)try{return await enter(await f())}catch(e){if(e.message!=='net'||n>1)throw e;await new Promise(r=>setTimeout(r,900*(n+1)))}};
+  try{if(s)try{return await go(()=>s)}catch(e){if(e.message!=='wrong'||!link)throw e}
+    await go(()=>stretch(link))}catch(e){fail(e)}})()}
 })();
 </script></body></html>
