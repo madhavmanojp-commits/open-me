@@ -8,8 +8,9 @@ jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - run: |
-        # a wrong password on purpose: it wakes the storage and opens nothing
-        out=$(curl -sS --retry 3 -X POST 'https://ekxatmoqdnfkcowmemem.supabase.co/rest/v1/rpc/unlock' -H 'apikey: sb_publishable_BcndIrDtIxPA_cvlLBqE-Q_DGsuGRmb' -H 'content-type: application/json' -d '{"t":"ping"}')
-        echo "$out"
-        echo "$out" | grep -q wrong
+      - name: Wake the storage
+        run: |
+          # a wrong password on purpose: it wakes the storage and opens nothing
+          out=$(curl -sS --retry 3 -X POST 'https://ekxatmoqdnfkcowmemem.supabase.co/rest/v1/rpc/unlock' -H 'apikey: sb_publishable_BcndIrDtIxPA_cvlLBqE-Q_DGsuGRmb' -H 'content-type: application/json' -d '{"t":"ping"}')
+          echo "$out"
+          echo "$out" | grep -q wrong
